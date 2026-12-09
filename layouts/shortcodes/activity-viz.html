@@ -1,4 +1,4 @@
-<div id="activity-visualization" data-url="{{ site.Params.seeDataURL }}" data-live-minutes="{{ site.Params.seeLiveMinutes }}">
+<div id="activity-visualization" data-url="{{ site.Params.seeDataURL }}">
     <div id="stats">
         <div class="stat-box">
             <div class="stat-label">left clicks</div>
@@ -20,13 +20,8 @@
 
     <div class="viz-heading">last 24 hours</div>
     <div id="chart" class="term"></div>
-    <div class="viz-footer">
-        <div id="summary"></div>
-        <div id="live"></div>
-    </div>
 
     <div id="week" hidden>
-        <div class="viz-heading">last 7 days, keypresses per hour</div>
         <div id="heatmap" class="term"></div>
     </div>
 </div>
@@ -107,29 +102,6 @@
 
 #activity-visualization .hl {
     background: rgba(0, 255, 0, 0.3);
-}
-
-#activity-visualization .viz-footer {
-    display: flex;
-    justify-content: space-between;
-    gap: 1em;
-    margin-top: 8px;
-    font-size: 0.95em;
-    opacity: 0.7;
-}
-
-#activity-visualization .live-dot {
-    animation: viz-blink 1.2s steps(1) infinite;
-}
-
-@keyframes viz-blink {
-    50% { opacity: 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-    #activity-visualization .live-dot {
-        animation: none;
-    }
 }
 
 #activity-visualization #heatmap {

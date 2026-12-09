@@ -1,7 +1,6 @@
-const { url: DATA_URL, liveMinutes } = document.getElementById('activity-visualization').dataset;
+const { url: DATA_URL } = document.getElementById('activity-visualization').dataset;
 const INTERVAL_MS = 5 * 60 * 1000;  // see writes one row every 5 min
 const REFRESH_MS = 5 * 60 * 1000;   // raw.githubusercontent.com caches for 5 min
-const LIVE_MS = liveMinutes * 60 * 1000;
 const SPARK_LINES = 5;              // text lines per sparkline
 const MIN_FONT_PX = 9;
 const MAX_HEATMAP_FONT_PX = 18;
@@ -32,10 +31,6 @@ function formatNumber(num) {
 
 const hourLabel = h => (h % 12 || 12) + (h % 24 < 12 ? 'am' : 'pm');
 const formatTime = t => t.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }).toLowerCase();
-const duration = ms => {
-    const m = Math.round(ms / 60000);
-    return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}m`;
-};
 
 function fetchCSV(file) {
     return fetch(DATA_URL + file).then(response => {
@@ -116,8 +111,6 @@ function fitFont(el, columns) {
 function renderDay(data) {
     if (data.length === 0) return;
     const last = data[data.length - 1].timestamp;
-    renderLive(last);
-    document.getElementById('summary').textContent = summarize(data);
 
     // the font size makes the bars fill the width; wider bins on narrow screens keep the text readable
     const minutes = [15, 30, 60].find(m => fitFont(chart, 1440 / m) >= MIN_FONT_PX) || 60;
@@ -165,33 +158,6 @@ function axis(starts, width) {
         chars.splice(at, label.length, ...label);
     });
     return chars.join('');
-}
-
-function summarize(data) {
-    const active = data.filter(d => d.keypresses || d.clicks || d.mousemoves);
-    if (active.length === 0) return 'no activity in the last 24 hours';
-    const perHour = new Map();
-    for (const d of data) {
-        const hour = new Date(d.timestamp - INTERVAL_MS / 2);
-        hour.setMinutes(0, 0, 0);
-        perHour.set(+hour, (perHour.get(+hour) || 0) + d.keypresses);
-    }
-    const [busiest] = [...perHour].reduce((a, b) => (b[1] > a[1] ? b : a));
-    let longestBreak = 0;
-    for (let i = 1; i < active.length; i++) {
-        longestBreak = Math.max(longestBreak, active[i].timestamp - active[i - 1].timestamp - INTERVAL_MS);
-    }
-    return `active ${duration(active.length * INTERVAL_MS)} · busiest hour ${hourLabel(new Date(busiest).getHours())}` +
-        ` · longest break ${duration(longestBreak)}`;
-}
-
-function renderLive(last) {
-    const live = Date.now() - last < LIVE_MS;
-    const el = document.getElementById('live');
-    el.title = 'last update: ' + last.toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }).toLowerCase();
-    el.innerHTML = live
-        ? '<span class="live-dot">●</span> live'
-        : 'idle since ' + last.toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }).toLowerCase();
 }
 
 function renderWeek(history) {
