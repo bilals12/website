@@ -22,12 +22,62 @@ pre {
   margin: 0.8em 0;
 }
 
-/* Mermaid diagrams: a diagram, not a code box; wide ones scroll */
-pre.mermaid {
-  background: none;
-  border: 0;
+/* Mermaid diagrams: zoomable, scrollable viewport matching pre/code chrome */
+.mermaid-wrap {
   margin: 1em 0;
-  text-align: center;
+}
+
+.mermaid-controls {
+  display: flex;
+  justify-content: flex-end;
+  gap: 2px;
+}
+
+.mermaid-controls button {
+  background: var(--code-background);
+  border: 1px solid var(--code-border);
+  border-bottom: 0;
+  border-radius: 2px 2px 0 0;
+  color: var(--text-dim);
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.78em;
+  line-height: 1.4;
+  padding: 1px 7px;
+}
+
+.mermaid-controls button:hover,
+.mermaid-controls button:focus-visible {
+  background: var(--code-hl);
+  color: var(--text);
+}
+
+pre.mermaid {
+  background: var(--code-background);
+  border: 1px solid var(--code-border);
+  border-radius: 3px 0 3px 3px;
+  margin: 0;
+  max-height: 75vh;
+  max-width: 100%;
+  overflow: auto;
+  padding: 0.75em;
+  text-align: left;
+  -webkit-overflow-scrolling: touch;
+}
+
+pre.mermaid.is-pannable {
+  cursor: grab;
+}
+
+pre.mermaid.is-panning {
+  cursor: grabbing;
+  user-select: none;
+}
+
+pre.mermaid svg {
+  display: block;
+  margin: 0 auto;
+  max-width: none !important;
 }
 
 .highlight div pre {

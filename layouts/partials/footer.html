@@ -15,7 +15,113 @@
 {{ if .Store.Get "hasMermaid" }}
 <script type="module">
   import mermaid from 'https://cdn.jsdelivr.net/npm/mermaid@12/dist/mermaid.esm.min.mjs';
-  mermaid.initialize({ startOnLoad: true, theme: 'dark', fontFamily: '"IBM Plex Mono", monospace' });
+  mermaid.initialize({ startOnLoad: false, theme: 'dark', fontFamily: '"IBM Plex Mono", monospace' });
+  await mermaid.run({ querySelector: 'pre.mermaid' });
+
+  for (const pre of document.querySelectorAll('pre.mermaid')) {
+    const svg = pre.querySelector('svg');
+    if (!svg) continue;
+
+    const vb = svg.viewBox?.baseVal;
+    const rect0 = svg.getBoundingClientRect();
+    const natW = vb && vb.width ? vb.width : rect0.width;
+    const natH = vb && vb.height ? vb.height : rect0.height;
+    if (!natW || !natH) continue;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'mermaid-wrap';
+    const bar = document.createElement('div');
+    bar.className = 'mermaid-controls';
+    const mkBtn = (text, label) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = text;
+      b.setAttribute('aria-label', label);
+      return b;
+    };
+    const btnOut = mkBtn('−', 'Zoom out diagram');
+    const btnReset = mkBtn('100%', 'Reset diagram zoom to 100%');
+    const btnIn = mkBtn('+', 'Zoom in diagram');
+    const btnFit = mkBtn('fit', 'Fit diagram to container width');
+    bar.append(btnOut, btnReset, btnIn, btnFit);
+    pre.before(wrap);
+    wrap.append(bar, pre);
+
+    let scale = 1;
+    const fitScale = () => {
+      const cs = getComputedStyle(pre);
+      const innerW = pre.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0);
+      return Math.min(1, Math.max(0.15, innerW / natW));
+    };
+
+    const setScale = (next, anchorX, anchorY) => {
+      const clamped = Math.min(4, Math.max(Math.min(0.25, fitScale()), next));
+      const preRect = pre.getBoundingClientRect();
+      const svgRect = svg.getBoundingClientRect();
+      const ax = anchorX ?? pre.clientWidth / 2;
+      const ay = anchorY ?? pre.clientHeight / 2;
+      const fx = svgRect.width ? (ax - (svgRect.left - preRect.left)) / svgRect.width : 0.5;
+      const fy = svgRect.height ? (ay - (svgRect.top - preRect.top)) / svgRect.height : 0.5;
+
+      scale = clamped;
+      svg.style.width = `${Math.round(natW * scale)}px`;
+      svg.style.height = `${Math.round(natH * scale)}px`;
+      btnReset.textContent = `${Math.round(scale * 100)}%`;
+
+      const preRect2 = pre.getBoundingClientRect();
+      const svgRect2 = svg.getBoundingClientRect();
+      pre.scrollLeft += ((svgRect2.left - preRect2.left) + fx * svgRect2.width) - ax;
+      pre.scrollTop += ((svgRect2.top - preRect2.top) + fy * svgRect2.height) - ay;
+      pre.classList.toggle('is-pannable', pre.scrollWidth > pre.clientWidth + 1 || pre.scrollHeight > pre.clientHeight + 1);
+    };
+
+    svg.style.maxWidth = 'none';
+    setScale(1);
+    pre.scrollLeft = 0;
+    pre.scrollTop = 0;
+
+    btnIn.addEventListener('click', () => setScale(scale * 1.25));
+    btnOut.addEventListener('click', () => setScale(scale / 1.25));
+    btnReset.addEventListener('click', () => setScale(1));
+    btnFit.addEventListener('click', () => setScale(fitScale()));
+    pre.addEventListener('dblclick', (e) => {
+      const r = pre.getBoundingClientRect();
+      const target = Math.abs(scale - 1) < 0.05 && fitScale() < 0.98 ? fitScale() : 1;
+      setScale(target, e.clientX - r.left, e.clientY - r.top);
+    });
+
+    // Pinch-to-zoom (trackpad sends ctrlKey wheel) or Ctrl/Cmd+wheel zooms only this diagram;
+    // plain wheel scrolling stays untouched so the page scrolls normally.
+    pre.addEventListener('wheel', (e) => {
+      if (!e.ctrlKey && !e.metaKey) return;
+      e.preventDefault();
+      const r = pre.getBoundingClientRect();
+      const factor = Math.exp(-e.deltaY * 0.008);
+      setScale(scale * factor, e.clientX - r.left, e.clientY - r.top);
+    }, { passive: false });
+
+    // Drag to pan when the diagram overflows its viewport.
+    let drag = null;
+    pre.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.pointerType === 'touch' || e.target.closest('a')) return;
+      if (!pre.classList.contains('is-pannable')) return;
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY, left: pre.scrollLeft, top: pre.scrollTop };
+      pre.setPointerCapture(e.pointerId);
+      pre.classList.add('is-panning');
+    });
+    pre.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      pre.scrollLeft = drag.left - (e.clientX - drag.x);
+      pre.scrollTop = drag.top - (e.clientY - drag.y);
+    });
+    const endDrag = (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      drag = null;
+      pre.classList.remove('is-panning');
+    };
+    pre.addEventListener('pointerup', endDrag);
+    pre.addEventListener('pointercancel', endDrag);
+  }
 </script>
 {{ end }}
 
